@@ -5,15 +5,18 @@ export default [
   eslintConfigLove,
   eslintConfigPrettier,
   {
+    files: ['**/*.ts', '**/*.tsx'],
     rules: {
-      semi: ['error', 'never'],
-      'comma-dangle': ['error', 'never']
+      'no-console': ['error', { allow: ['log', 'warn', 'error'] }]
     }
   },
   {
-    files: ["**/*.tsx", "**/*.ts"],
+    files: ['src/index.ts'],
+    rules: {
+      '@typescript-eslint/prefer-destructuring': 'off'
+    }
   },
   {
-    ignores: ['dist', 'eslint.config.js', 'vite.config.ts'],
+    ignores: ['dist', 'eslint.config.js']
   }
 ]
