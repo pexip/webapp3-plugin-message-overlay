@@ -6,21 +6,28 @@ interface ConferenceWithSendRequest {
   ) => Promise<{ data: { result: { text?: string } } | null }>
 }
 
-export const getMessageOverlay = async (roomId: string): Promise<string> => {
+const getConference = (): ConferenceWithSendRequest => {
   if (plugin === null) {
     throw new Error('Plugin is not initialized.')
   }
 
-  let path = 'get_message_text'
-  if (roomId !== 'main') {
-    path = `breakouts/${roomId}/${path}`
-  }
-
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `plugin.conference` is typed as `any`
-  const conference = plugin.conference as unknown as ConferenceWithSendRequest
+  return plugin.conference as unknown as ConferenceWithSendRequest
+}
+
+const getMessagePath = (roomId: string, action: 'get' | 'set'): string => {
+  const messagePath = action === 'get' ? 'get_message_text' : 'set_message_text'
+
+  return roomId === 'main'
+    ? messagePath
+    : `breakouts/${roomId}/${messagePath}`
+}
+
+export const getMessageOverlay = async (roomId: string): Promise<string> => {
+  const conference = getConference()
   const response = await conference.sendRequest({
     method: 'GET',
-    path
+    path: getMessagePath(roomId, 'get')
   })
 
   return response.data?.result.text ?? ''
@@ -30,20 +37,9 @@ export const setMessageOverlay = async (
   roomId: string,
   text: string
 ): Promise<void> => {
-  if (plugin === null) {
-    throw new Error('Plugin is not initialized.')
-  }
-
-  let path = 'set_message_text'
-  if (roomId !== 'main') {
-    path = `breakouts/${roomId}/${path}`
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- `plugin.conference` is typed as `any`
-  const conference = plugin.conference as unknown as ConferenceWithSendRequest
-  await conference.sendRequest({
+  await getConference().sendRequest({
     method: 'POST',
-    path,
+    path: getMessagePath(roomId, 'set'),
     payload: { text }
   })
 }
