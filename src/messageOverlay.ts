@@ -18,9 +18,7 @@ const getConference = (): ConferenceWithSendRequest => {
 const getMessagePath = (roomId: string, action: 'get' | 'set'): string => {
   const messagePath = action === 'get' ? 'get_message_text' : 'set_message_text'
 
-  return roomId === 'main'
-    ? messagePath
-    : `breakouts/${roomId}/${messagePath}`
+  return roomId === 'main' ? messagePath : `breakouts/${roomId}/${messagePath}`
 }
 
 export const getMessageOverlay = async (roomId: string): Promise<string> => {

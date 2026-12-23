@@ -95,36 +95,39 @@ describe('plugin', () => {
     expect(addButton).toHaveBeenCalledTimes(expectedAddAttempts)
   })
 
-  it.each(['rejection', 'throw'])('retains a button after removal fails (%s) and removes it before replacement', async (failure) => {
-    const handler = getConferenceStatusHandler()
-    const expectedAddAttempts = 2
-    const expectedRemovalAttempts = 2
-    const replacementButton = {
-      remove: vi.fn(),
-      onClick: { add: vi.fn() }
+  it.each(['rejection', 'throw'])(
+    'retains a button after removal fails (%s) and removes it before replacement',
+    async (failure) => {
+      const handler = getConferenceStatusHandler()
+      const expectedAddAttempts = 2
+      const expectedRemovalAttempts = 2
+      const replacementButton = {
+        remove: vi.fn(),
+        onClick: { add: vi.fn() }
+      }
+
+      await handler(conferenceStatusEvent(false))
+      const error = new Error('Removal failed')
+      if (failure === 'throw') {
+        mockButton.remove.mockImplementationOnce(() => {
+          throw error
+        })
+      } else {
+        mockButton.remove.mockRejectedValueOnce(error)
+      }
+      await handler(conferenceStatusEvent(true))
+
+      expect(mockButton.remove).toHaveBeenCalledOnce()
+      expect(addButton).toHaveBeenCalledOnce()
+
+      addButton.mockResolvedValueOnce(replacementButton)
+      await handler(conferenceStatusEvent(false))
+
+      expect(mockButton.remove).toHaveBeenCalledTimes(expectedRemovalAttempts)
+      expect(addButton).toHaveBeenCalledTimes(expectedAddAttempts)
+      expect(replacementButton.onClick.add).toHaveBeenCalledOnce()
     }
-
-    await handler(conferenceStatusEvent(false))
-    const error = new Error('Removal failed')
-    if (failure === 'throw') {
-      mockButton.remove.mockImplementationOnce(() => {
-        throw error
-      })
-    } else {
-      mockButton.remove.mockRejectedValueOnce(error)
-    }
-    await handler(conferenceStatusEvent(true))
-
-    expect(mockButton.remove).toHaveBeenCalledOnce()
-    expect(addButton).toHaveBeenCalledOnce()
-
-    addButton.mockResolvedValueOnce(replacementButton)
-    await handler(conferenceStatusEvent(false))
-
-    expect(mockButton.remove).toHaveBeenCalledTimes(expectedRemovalAttempts)
-    expect(addButton).toHaveBeenCalledTimes(expectedAddAttempts)
-    expect(replacementButton.onClick.add).toHaveBeenCalledOnce()
-  })
+  )
 
   it('shares an ongoing removal across concurrent visibility changes', async () => {
     const handler = getConferenceStatusHandler()
