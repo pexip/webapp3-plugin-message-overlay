@@ -34,6 +34,9 @@ let button: Button<'toolbar'> | null = null
 let creatingButton = false
 let buttonRequest = Symbol('button request')
 let buttonShouldBeVisible = false
+// Creation waits for removal, so only one button can be pending.
+let buttonPendingRemoval: Button<'toolbar'> | null = null
+let removalInProgress: Promise<boolean> | null = null
 
 const setButton = (nextButton: Button<'toolbar'> | null): void => {
   button = nextButton
@@ -78,13 +81,22 @@ plugin.events.languageSelect.add(async (language) => {
   }
 })
 
+const canAddButton = (): boolean =>
+  !creatingButton && (button === null || button === buttonPendingRemoval)
+
 const addButton = async (): Promise<void> => {
-  if (button !== null || creatingButton) {
+  if (!canAddButton()) {
     return
   }
   const request = buttonRequest
   try {
     setCreatingButton(true)
+    if (!(await removePendingButton()) || request !== buttonRequest) {
+      return
+    }
+    if (button !== null) {
+      return
+    }
     const newButton = await plugin.ui.addButton({
       position: 'toolbar',
       tooltip: i18next.t('setMessageOverlay'),
@@ -97,7 +109,8 @@ const addButton = async (): Promise<void> => {
       roles: ['chair']
     })
     if (request !== buttonRequest) {
-      await newButton.remove()
+      buttonPendingRemoval = newButton
+      await removePendingButton()
       return
     }
     setButton(newButton)
@@ -114,9 +127,40 @@ const addButton = async (): Promise<void> => {
 
 const removeButton = async (): Promise<void> => {
   buttonRequest = Symbol('button removal')
-  const buttonToRemove = button
-  setButton(null)
-  await buttonToRemove?.remove()
+  if (button !== null) {
+    buttonPendingRemoval = button
+  }
+  await removePendingButton()
+}
+
+const removePendingButton = async (): Promise<boolean> => {
+  if (removalInProgress !== null) {
+    return await removalInProgress
+  }
+  if (buttonPendingRemoval === null) {
+    return true
+  }
+
+  removalInProgress = tryRemoveButton(buttonPendingRemoval).finally(() => {
+    removalInProgress = null
+  })
+  return await removalInProgress
+}
+
+const tryRemoveButton = async (
+  buttonToRemove: Button<'toolbar'>
+): Promise<boolean> => {
+  try {
+    await buttonToRemove.remove()
+    buttonPendingRemoval = null
+    if (button === buttonToRemove) {
+      setButton(null)
+    }
+    return true
+  } catch (e) {
+    logger.error(e)
+    return false
+  }
 }
 
 const handleClickButton = async (): Promise<void> => {
