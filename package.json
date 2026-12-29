@@ -1,5 +1,5 @@
 {
-  "name": "message-overlay",
+  "name": "webapp3-plugin-message-overlay",
   "version": "1.2.1",
   "description": "Plugin that allows the host to display messages embedded in the video stream.",
   "scripts": {
