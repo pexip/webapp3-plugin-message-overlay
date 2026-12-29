@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this
 project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Add build metadata to the plugin and generate a `version.json` file.
+- Add automated tests and reusable CI workflows for validation and releases.
+
+### Changed
+
+- Modernize dependencies and development tooling, and require Node.js 22.19 or
+  newer.
+- Simplify local development with automatic plugin manifest setup and stricter
+  development server configuration.
+
+### Fixed
+
+- Prevent stale or duplicate toolbar buttons when creation and removal overlap
+  or a removal fails.
+
 ## [1.2.1] - 2025-12-30
 
 ### Fixed
