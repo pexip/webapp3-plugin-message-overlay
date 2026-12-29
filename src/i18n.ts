@@ -13,7 +13,7 @@ export const initI18n = async (): Promise<void> => {
 }
 
 initI18n().catch((error: unknown) => {
-  logger.error('Failed to initialize i18n:', error)
+  logger.error({ err: error }, 'Failed to initialize i18n')
 })
 
 export { i18next }
